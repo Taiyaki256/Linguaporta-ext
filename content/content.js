@@ -2,6 +2,8 @@ let unitNumber = "default-unit"; // デフォルトのユニット番号
 let category = "default-category"; // デフォルトのカテゴリ
 let questionNumber = "-1"; // デフォルトの問題番号
 let questionSequence = "-1"; // デフォルトの問題シーケンス
+let isAutoMode = false; // 自動モードのフラグ
+let autoClickTimeout = null; // 自動クリックのタイムアウトID
 
 // ウェブサイトに埋め込むボタンを作成する関数
 function createInPageButton(text, id, actionValue) {
@@ -111,6 +113,61 @@ function createConsoleDiv() {
     problemArea.appendChild(consoleDiv);
   }
 }
+
+// 自動モードを開始する関数
+function startAutoMode() {
+  isAutoMode = true;
+  console.log("自動モードを開始しました");
+  
+  // Start/Stop ボタンのテキストを更新
+  const startStopButton = document.getElementById("startStopAutoButton");
+  if (startStopButton) {
+    startStopButton.textContent = "Stop Auto";
+    startStopButton.style.backgroundColor = "#dc3545";
+  }
+  
+  // 自動クリックを開始
+  autoClickLoop();
+}
+
+// 自動モードを停止する関数
+function stopAutoMode() {
+  isAutoMode = false;
+  console.log("自動モードを停止しました");
+  
+  // タイムアウトをクリア
+  if (autoClickTimeout) {
+    clearTimeout(autoClickTimeout);
+    autoClickTimeout = null;
+  }
+  
+  // Start/Stop ボタンのテキストを更新
+  const startStopButton = document.getElementById("startStopAutoButton");
+  if (startStopButton) {
+    startStopButton.textContent = "Start Auto";
+    startStopButton.style.backgroundColor = "#28a745";
+  }
+}
+
+// 自動クリックループ
+function autoClickLoop() {
+  if (!isAutoMode) {
+    return;
+  }
+  
+  // ページが準備完了するまで待機（ボタンが存在するか確認）
+  const autoButton = document.getElementById("inPageAuto");
+  
+  if (autoButton) {
+    console.log("自動クリック: Auto ボタンをクリックします");
+    autoButton.click();
+    // 次のページロード後に再度実行されるため、ここでは終了
+  } else {
+    // ボタンがまだ見つからない場合は少し待ってから再試行
+    console.log("自動クリック: Auto ボタンが見つかりません。500ms後に再試行します");
+    autoClickTimeout = setTimeout(autoClickLoop, 500);
+  }
+}
 function dash() {
   const problemArea = document.getElementById("problem-area");
 
@@ -147,9 +204,41 @@ function dash() {
         ? createInPageButton("Auto2", "inPageAuto", "次の問題")
         : createInPageButton("Auto0", "inPageAuto", "answer");
     problemArea.appendChild(inPageAutoButton);
+    
+    // Start/Stop Auto ボタンを作成
+    const startStopAutoButton = document.createElement("button");
+    startStopAutoButton.textContent = isAutoMode ? "Stop Auto" : "Start Auto";
+    startStopAutoButton.id = "startStopAutoButton";
+    startStopAutoButton.style.position = "relative";
+    startStopAutoButton.style.zIndex = "10000";
+    startStopAutoButton.style.padding = "10px";
+    startStopAutoButton.style.border = "1px solid #ccc";
+    startStopAutoButton.style.backgroundColor = isAutoMode ? "#dc3545" : "#28a745";
+    startStopAutoButton.style.color = "#fff";
+    startStopAutoButton.style.cursor = "pointer";
+    startStopAutoButton.style.fontWeight = "bold";
+    
+    startStopAutoButton.addEventListener("click", (event) => {
+      event.stopImmediatePropagation();
+      if (isAutoMode) {
+        stopAutoMode();
+      } else {
+        startAutoMode();
+      }
+    });
+    
+    problemArea.appendChild(startStopAutoButton);
+    
     console.log(
       "コンテンツスクリプトがロードされ、ボタンが #question_area に追加されました。"
     );
+    
+    // 自動モードが有効な場合、自動クリックを開始
+    if (isAutoMode) {
+      console.log("自動モードが有効です。自動クリックを開始します");
+      // 少し遅延を入れてページが完全に準備されるのを待つ
+      autoClickTimeout = setTimeout(autoClickLoop, 1000);
+    }
   } else {
     console.warn(
       "コンテンツスクリプト: #question_area がページに見つかりませんでした。ボタンは追加されません。"
